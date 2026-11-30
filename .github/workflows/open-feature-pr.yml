@@ -42,11 +42,6 @@ jobs:
           pip install pytest >/tmp/pip.log
           pytest -q | tee /tmp/pytest.out
           git add src/shipping/address.py tests/test_address.py
-          git commit -m "$(cat <<'EOF'
-feat: reject address changes after shipment
-
-Ticket: paid/packing orders may change address; shipped and delivered must be rejected.
-EOF
-)"
+          git commit -m "feat: reject address changes after shipment"
           git push -u origin "$BRANCH"
           gh pr create --base main --head "$BRANCH" --title "$PR_TITLE" --body "$PR_BODY"
