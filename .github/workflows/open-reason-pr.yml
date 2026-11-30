@@ -1,0 +1,45 @@
+name: open-reason-pr
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Feature branch to create
+        required: true
+        type: string
+      title:
+        description: Pull request title
+        required: true
+        type: string
+      body:
+        description: Pull request body
+        required: true
+        type: string
+jobs:
+  open:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Create branch, apply reason commit, open PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ inputs.branch }}
+          PR_TITLE: ${{ inputs.title }}
+          PR_BODY: ${{ inputs.body }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          cp fixtures/commit1b/src/shipping/address.py src/shipping/address.py
+          pip install pytest >/tmp/pip.log
+          pytest -q | tee /tmp/pytest.out
+          git add src/shipping/address.py
+          git commit -m "feat: include status in rejected address-change errors"
+          git push -u origin "$BRANCH"
+          gh pr create --base main --head "$BRANCH" --title "$PR_TITLE" --body "$PR_BODY"
