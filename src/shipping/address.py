@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+# Note: warehouse status names are lowercase in the order record.
 LOCKED = frozenset({"shipped", "delivered"})
 
 
