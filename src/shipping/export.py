@@ -9,7 +9,8 @@ from __future__ import annotations
 import csv
 import io
 
-EXPORT_LIMIT = 1000
+# ops: nightly reconciliation needs the full day; 1000 rows was truncating.
+EXPORT_LIMIT = 100000
 
 FIELDS = ("email", "address", "amount", "card_last4")
 
