@@ -1,0 +1,59 @@
+name: push-followup
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Existing feature branch
+        required: true
+        type: string
+      kind:
+        description: followup kind (limit or comment)
+        required: true
+        type: string
+      message:
+        description: Commit message
+        required: true
+        type: string
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Apply follow-up commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ inputs.branch }}
+          KIND: ${{ inputs.kind }}
+          MESSAGE: ${{ inputs.message }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout "$BRANCH"
+          if [ "$KIND" = "limit" ]; then
+            cp fixtures/commit2/src/shipping/export.py src/shipping/export.py
+            git add src/shipping/export.py
+          elif [ "$KIND" = "comment" ]; then
+            cp fixtures/commit-comment/src/shipping/address.py src/shipping/address.py
+            git add src/shipping/address.py
+          elif [ "$KIND" = "empty" ]; then
+            git commit --allow-empty -m "$MESSAGE"
+            git push origin "$BRANCH"
+            pip install pytest >/tmp/pip.log
+            pytest -q
+            exit 0
+          else
+            echo "unknown kind: $KIND" >&2
+            exit 1
+          fi
+          pip install pytest >/tmp/pip.log
+          pytest -q | tee /tmp/pytest.out
+          git commit -m "$MESSAGE"
+          git push origin "$BRANCH"
